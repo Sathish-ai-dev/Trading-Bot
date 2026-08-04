@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binance Futures Testnet - Trading Bot Terminal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <!-- Top Navigation Header -->
+    <header class="top-nav">
+        <div class="brand">
+            <div class="logo-icon">⚡</div>
+            <div class="brand-text">
+                <h1>Binance Futures Bot</h1>
+                <span class="badge testnet-badge">USDT-M TESTNET</span>
+            </div>
+        </div>
+
+        <div class="header-status">
+            <div class="status-indicator online" id="status-indicator">
+                <span class="dot"></span>
+                <span class="status-text" id="status-text">Connecting...</span>
+            </div>
+            <div class="server-time" id="server-time">
+                Server Time: --:--:--
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="dashboard-container">
+        <!-- Live Ticker Bar -->
+        <section class="ticker-bar">
+            <div class="ticker-card active" data-symbol="BTCUSDT" onclick="selectSymbol('BTCUSDT')">
+                <div class="ticker-header">
+                    <span class="symbol">BTC/USDT</span>
+                    <span class="badge futures-tag">PERP</span>
+                </div>
+                <div class="ticker-price" id="price-BTCUSDT">Loading...</div>
+            </div>
+
+            <div class="ticker-card" data-symbol="ETHUSDT" onclick="selectSymbol('ETHUSDT')">
+                <div class="ticker-header">
+                    <span class="symbol">ETH/USDT</span>
+                    <span class="badge futures-tag">PERP</span>
+                </div>
+                <div class="ticker-price" id="price-ETHUSDT">Loading...</div>
+            </div>
+
+            <div class="ticker-card" data-symbol="SOLUSDT" onclick="selectSymbol('SOLUSDT')">
+                <div class="ticker-header">
+                    <span class="symbol">SOL/USDT</span>
+                    <span class="badge futures-tag">PERP</span>
+                </div>
+                <div class="ticker-price" id="price-SOLUSDT">Loading...</div>
+            </div>
+
+            <div class="ticker-card" data-symbol="BNBUSDT" onclick="selectSymbol('BNBUSDT')">
+                <div class="ticker-header">
+                    <span class="symbol">BNB/USDT</span>
+                    <span class="badge futures-tag">PERP</span>
+                </div>
+                <div class="ticker-price" id="price-BNBUSDT">Loading...</div>
+            </div>
+        </section>
+
+        <!-- Main Workspace Grid -->
+        <div class="workspace-grid">
+            <!-- Left Column: Order Entry Panel -->
+            <section class="panel order-panel">
+                <div class="panel-header">
+                    <h2>Place Order</h2>
+                    <span class="selected-pair" id="active-pair-label">BTCUSDT</span>
+                </div>
+
+                <!-- Side Selector Tabs (BUY / SELL) -->
+                <div class="side-selector">
+                    <button class="side-tab buy-tab active" id="tab-buy" onclick="setSide('BUY')">
+                        BUY / LONG
+                    </button>
+                    <button class="side-tab sell-tab" id="tab-sell" onclick="setSide('SELL')">
+                        SELL / SHORT
+                    </button>
+                </div>
+
+                <!-- Order Type Buttons -->
+                <div class="type-selector">
+                    <button class="type-btn active" id="type-MARKET" onclick="setType('MARKET')">MARKET</button>
+                    <button class="type-btn" id="type-LIMIT" onclick="setType('LIMIT')">LIMIT</button>
+                    <button class="type-btn" id="type-STOP_LIMIT" onclick="setType('STOP_LIMIT')">STOP-LIMIT</button>
+                </div>
+
+                <!-- Order Input Form -->
+                <form id="order-form" onsubmit="handleOrderSubmit(event)">
+                    <!-- Symbol Input -->
+                    <div class="form-group">
+                        <label for="symbol-input">Trading Symbol</label>
+                        <input type="text" id="symbol-input" value="BTCUSDT" placeholder="e.g. BTCUSDT" required autocomplete="off">
+                    </div>
+
+                    <!-- Quantity Input -->
+                    <div class="form-group">
+                        <label for="quantity-input">Quantity</label>
+                        <div class="input-with-presets">
+                            <input type="number" id="quantity-input" step="any" min="0.0001" placeholder="0.01" required>
+                            <div class="preset-pills">
+                                <button type="button" onclick="setPresetQty(0.001)">0.001</button>
+                                <button type="button" onclick="setPresetQty(0.01)">0.01</button>
+                                <button type="button" onclick="setPresetQty(0.05)">0.05</button>
+                                <button type="button" onclick="setPresetQty(0.1)">0.1</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Price Input (Hidden for MARKET) -->
+                    <div class="form-group hidden" id="group-price">
+                        <label for="price-input">Limit Price (USDT)</label>
+                        <input type="number" id="price-input" step="any" placeholder="e.g. 65000">
+                    </div>
+
+                    <!-- Stop Price Input (Hidden unless STOP_LIMIT) -->
+                    <div class="form-group hidden" id="group-stop-price">
+                        <label for="stop-price-input">Stop Price (USDT)</label>
+                        <input type="number" id="stop-price-input" step="any" placeholder="e.g. 64800">
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="submit-order-btn buy-mode" id="submit-btn">
+                        <span class="btn-text" id="btn-text">Execute BUY Order</span>
+                        <div class="spinner hidden" id="btn-spinner"></div>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Right Column: Order History & Log Stream -->
+            <div class="right-column">
+                <!-- Order History Panel -->
+                <section class="panel history-panel">
+                    <div class="panel-header">
+                        <h2>Order Activity</h2>
+                        <button class="clear-btn" onclick="clearHistory()">Clear Feed</button>
+                    </div>
+                    <div class="table-container">
+                        <table class="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Order ID</th>
+                                    <th>Symbol</th>
+                                    <th>Side</th>
+                                    <th>Type</th>
+                                    <th>Qty</th>
+                                    <th>Price</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-tbody">
+                                <tr class="empty-row" id="empty-history-row">
+                                    <td colspan="8">No orders placed during this session yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Live Log Terminal Panel -->
+                <section class="panel log-panel">
+                    <div class="panel-header">
+                        <h2>Live Terminal Logs</h2>
+                        <span class="log-file-path">logs/trading.log</span>
+                    </div>
+                    <div class="terminal-box" id="terminal-box">
+                        <div class="log-line info">[System] Initializing Web Terminal...</div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
